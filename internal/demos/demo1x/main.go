@@ -20,20 +20,21 @@ func main() {
 		enum.NewEnum(Unknown),
 		enum.NewEnum(Success),
 		enum.NewEnum(Failure),
-	)
+	).WithDefault()
 
 	// O(1) lookup using code
 	// O(1) 使用 code 查找
-	if res, ok := enums.Lookup(Success); ok {
+	if res, ok := enums.Get(Success); ok {
 		fmt.Println(res.Code()) // Output: success
 	}
 
-	// Get with default fallback
-	// 获取时带默认值回退
-	result := enums.Get(Status("not_exists"))
-	fmt.Println(result.Code()) // Output: unknown (default)
+	// GetFallbackDefault falls back to the default on a miss
+	// GetFallbackDefault 查不到时回落到默认值
+	if result, ok := enums.GetFallbackDefault(Status("not_exists")); ok {
+		fmt.Println(result.Code()) // Output: unknown (default)
+	}
 
-	// List all codes
+	// List each code
 	// 列出所有 code
-	fmt.Println(enums.List()) // Output: [unknown success failure]
+	fmt.Println(enums.ListCodes()) // Output: [unknown success failure]
 }

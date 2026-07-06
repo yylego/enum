@@ -16,6 +16,7 @@ Go native enum metadata management with generic type support and indexed collect
 ## CHINESE README
 
 [中文说明](README.zh.md)
+
 <!-- TEMPLATE (EN) END: LANGUAGE NAVIGATION -->
 
 ## Main Features
@@ -23,8 +24,8 @@ Go native enum metadata management with generic type support and indexed collect
 🎯 **Type-Safe Enums**: Generic enum descriptors binding custom metadata to Go native enums
 ⚡ **Fast Lookup**: O(1) indexed collections with code-based search
 🔄 **Flexible Metadata**: Support custom metadata types beyond string descriptions
-🌍 **Default Handling**: Configurable default values with chain-style configuration
-📋 **Validation Support**: Built-in methods to check enum existence and active state
+🌍 **Default Handling**: Fix the first item as the default via WithDefault
+📋 **Existence Check**: Get reports if a code is registered
 
 ## Installation
 
@@ -54,23 +55,28 @@ func main() {
 	)
 
 	// Create indexed collection without metadata
+	// 创建无元数据的索引集合
 	enums := enum.NewEnums(
 		enum.NewEnum(Unknown),
 		enum.NewEnum(Success),
 		enum.NewEnum(Failure),
-	)
+	).WithDefault()
 
 	// O(1) lookup using code
-	if res, ok := enums.Lookup(Success); ok {
+	// O(1) 使用 code 查找
+	if res, ok := enums.Get(Success); ok {
 		fmt.Println(res.Code()) // Output: success
 	}
 
-	// Get with default fallback
-	result := enums.Get(Status("not_exists"))
-	fmt.Println(result.Code()) // Output: unknown (default)
+	// GetFallbackDefault falls back to the default on a miss
+	// GetFallbackDefault 查不到时回落到默认值
+	if result, ok := enums.GetFallbackDefault(Status("not_exists")); ok {
+		fmt.Println(result.Code()) // Output: unknown (default)
+	}
 
-	// List all codes
-	fmt.Println(enums.List()) // Output: [unknown success failure]
+	// List each code
+	// 列出所有 code
+	fmt.Println(enums.ListCodes()) // Output: [unknown success failure]
 }
 ```
 
@@ -96,22 +102,26 @@ func main() {
 	)
 
 	// Create indexed collection with description
+	// 创建带描述的索引集合
 	enums := enum.NewEnums(
 		enum.NewEnumWithDesc(Unknown, "Unknown Status"),
 		enum.NewEnumWithDesc(Success, "Success Status"),
 		enum.NewEnumWithDesc(Failure, "Failure Status"),
-	)
+	).WithDefault()
 
 	// O(1) lookup using code
-	if res, ok := enums.Lookup(Success); ok {
+	// O(1) 使用 code 查找
+	if res, ok := enums.Get(Success); ok {
 		fmt.Println(res.Code())        // Output: success
 		fmt.Println(res.Meta().Desc()) // Output: Success Status
 	}
 
-	// Get with default fallback
-	result := enums.Get(Status("not_exists"))
-	fmt.Println(result.Code())        // Output: unknown (default)
-	fmt.Println(result.Meta().Desc()) // Output: Unknown Status
+	// GetFallbackDefault falls back to the default on a miss
+	// GetFallbackDefault 查不到时回落到默认值
+	if result, ok := enums.GetFallbackDefault(Status("not_exists")); ok {
+		fmt.Println(result.Code())        // Output: unknown (default)
+		fmt.Println(result.Meta().Desc()) // Output: Unknown Status
+	}
 }
 ```
 
@@ -142,24 +152,28 @@ func main() {
 	)
 
 	// Create indexed collection with custom metadata
+	// 创建带自定义元数据的索引集合
 	enums := enum.NewEnums(
 		enum.NewEnumWithMeta(Unknown, &MetaInfo{HTTPCode: 0, Message: "Unknown"}),
 		enum.NewEnumWithMeta(Success, &MetaInfo{HTTPCode: 200, Message: "OK"}),
 		enum.NewEnumWithMeta(Failure, &MetaInfo{HTTPCode: 500, Message: "Error"}),
-	)
+	).WithDefault()
 
 	// O(1) lookup using code
-	if res, ok := enums.Lookup(Success); ok {
+	// O(1) 使用 code 查找
+	if res, ok := enums.Get(Success); ok {
 		fmt.Println(res.Code())          // Output: success
 		fmt.Println(res.Meta().HTTPCode) // Output: 200
 		fmt.Println(res.Meta().Message)  // Output: OK
 	}
 
-	// Get with default fallback
-	result := enums.Get(Status("not_exists"))
-	fmt.Println(result.Code())          // Output: unknown (default)
-	fmt.Println(result.Meta().HTTPCode) // Output: 0
-	fmt.Println(result.Meta().Message)  // Output: Unknown
+	// GetFallbackDefault falls back to the default on a miss
+	// GetFallbackDefault 查不到时回落到默认值
+	if result, ok := enums.GetFallbackDefault(Status("not_exists")); ok {
+		fmt.Println(result.Code())          // Output: unknown (default)
+		fmt.Println(result.Meta().HTTPCode) // Output: 0
+		fmt.Println(result.Meta().Message)  // Output: Unknown
+	}
 }
 ```
 
@@ -169,59 +183,47 @@ func main() {
 
 ### Enum Creation
 
-| Function | Description |
-|----------|-------------|
-| `NewEnum(code)` | Create enum without metadata |
-| `NewEnumWithDesc(code, desc)` | Create enum with string description |
+| Function                      | Description                           |
+| ----------------------------- | ------------------------------------- |
+| `NewEnum(code)`               | Create enum without metadata          |
+| `NewEnumWithDesc(code, desc)` | Create enum with string description   |
 | `NewEnumWithMeta(code, meta)` | Create enum with custom metadata type |
 
 ### Enum Methods
 
-| Method | Description |
-|--------|-------------|
+| Method   | Description                  |
+| -------- | ---------------------------- |
 | `Code()` | Get the Go native enum value |
-| `Meta()` | Get the associated metadata |
+| `Meta()` | Get the associated metadata  |
 
 ### Collection Creation
 
-| Function | Description |
-|----------|-------------|
+| Function              | Description                                   |
+| --------------------- | --------------------------------------------- |
 | `NewEnums(params...)` | Create indexed collection from enum instances |
 
 ### Collection Lookup
 
-| Method | Description |
-|--------|-------------|
-| `Lookup(code)` | Find enum, returns (enum, exists) |
-| `Get(code)` | Find enum, returns default if not found |
-| `MustGet(code)` | Find enum, panics if not found |
+| Method                     | Description                                                    |
+| -------------------------- | -------------------------------------------------------------- |
+| `Get(code)`                | Find enum, returns (enum, true) or (nil, false)                |
+| `GetFallbackDefault(code)` | Find enum or the default, returns (enum, true) or (nil, false) |
 
 ### Collection Accessors
 
-| Method | Description |
-|--------|-------------|
-| `List()` | Get slice of enum codes in defined sequence |
-| `ListValid()` | Get codes excluding default (unless marked valid) |
+| Method                  | Description                                     |
+| ----------------------- | ----------------------------------------------- |
+| `ListCodes()`           | Get slice of enum codes in defined sequence     |
+| `ListNonDefaultCodes()` | Get codes excluding the default value           |
+| `ListEnums()`           | Get slice of Enum instances in defined sequence |
+| `ListNonDefaultEnums()` | Get Enum instances excluding the default value  |
 
-### Default Value Management
+### Default Value
 
-| Method | Description |
-|--------|-------------|
-| `GetDefault()` | Get default enum instance |
-| `GetDefaultCode()` | Get default enum code value |
-| `SetDefault(enum)` | Set default enum instance |
-| `SetDefaultCode(code)` | Set default using code value |
-| `SetDefaultValid(valid)` | Mark default as valid in Valid() |
-| `UnsetDefault()` | Remove default value |
-
-### Chain-Style Configuration
-
-| Method | Description |
-|--------|-------------|
-| `WithDefault(enum)` | Set default and return collection |
-| `WithDefaultCode(code)` | Set default using code and return collection |
-| `WithDefaultValid(valid)` | Set valid state and return collection |
-| `WithUnsetDefault()` | Remove default and return collection |
+| Method          | Description                                                |
+| --------------- | ---------------------------------------------------------- |
+| `WithDefault()` | Fix the first item as the default, returns the collection  |
+| `GetDefault()`  | Get the default enum, returns (enum, true) or (nil, false) |
 
 <!-- TEMPLATE (EN) BEGIN: STANDARD PROJECT FOOTER -->
 <!-- VERSION 2025-11-25 03:52:28.131064 +0000 UTC -->

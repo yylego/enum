@@ -25,20 +25,21 @@ func main() {
 		enum.NewEnumWithMeta(Unknown, &MetaInfo{HTTPCode: 0, Message: "Unknown"}),
 		enum.NewEnumWithMeta(Success, &MetaInfo{HTTPCode: 200, Message: "OK"}),
 		enum.NewEnumWithMeta(Failure, &MetaInfo{HTTPCode: 500, Message: "Error"}),
-	)
+	).WithDefault()
 
 	// O(1) lookup using code
 	// O(1) 使用 code 查找
-	if res, ok := enums.Lookup(Success); ok {
+	if res, ok := enums.Get(Success); ok {
 		fmt.Println(res.Code())          // Output: success
 		fmt.Println(res.Meta().HTTPCode) // Output: 200
 		fmt.Println(res.Meta().Message)  // Output: OK
 	}
 
-	// Get with default fallback
-	// 获取时带默认值回退
-	result := enums.Get(Status("not_exists"))
-	fmt.Println(result.Code())          // Output: unknown (default)
-	fmt.Println(result.Meta().HTTPCode) // Output: 0
-	fmt.Println(result.Meta().Message)  // Output: Unknown
+	// GetFallbackDefault falls back to the default on a miss
+	// GetFallbackDefault 查不到时回落到默认值
+	if result, ok := enums.GetFallbackDefault(Status("not_exists")); ok {
+		fmt.Println(result.Code())          // Output: unknown (default)
+		fmt.Println(result.Meta().HTTPCode) // Output: 0
+		fmt.Println(result.Meta().Message)  // Output: Unknown
+	}
 }

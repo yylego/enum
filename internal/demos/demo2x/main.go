@@ -20,18 +20,19 @@ func main() {
 		enum.NewEnumWithDesc(Unknown, "Unknown Status"),
 		enum.NewEnumWithDesc(Success, "Success Status"),
 		enum.NewEnumWithDesc(Failure, "Failure Status"),
-	)
+	).WithDefault()
 
 	// O(1) lookup using code
 	// O(1) 使用 code 查找
-	if res, ok := enums.Lookup(Success); ok {
+	if res, ok := enums.Get(Success); ok {
 		fmt.Println(res.Code())        // Output: success
 		fmt.Println(res.Meta().Desc()) // Output: Success Status
 	}
 
-	// Get with default fallback
-	// 获取时带默认值回退
-	result := enums.Get(Status("not_exists"))
-	fmt.Println(result.Code())        // Output: unknown (default)
-	fmt.Println(result.Meta().Desc()) // Output: Unknown Status
+	// GetFallbackDefault falls back to the default on a miss
+	// GetFallbackDefault 查不到时回落到默认值
+	if result, ok := enums.GetFallbackDefault(Status("not_exists")); ok {
+		fmt.Println(result.Code())        // Output: unknown (default)
+		fmt.Println(result.Meta().Desc()) // Output: Unknown Status
+	}
 }

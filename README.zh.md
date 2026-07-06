@@ -16,6 +16,7 @@ Go 原生枚举元数据管理，支持泛型类型和索引集合。
 ## 英文文档
 
 [ENGLISH README](README.md)
+
 <!-- TEMPLATE (ZH) END: LANGUAGE NAVIGATION -->
 
 ## 核心特性
@@ -23,8 +24,8 @@ Go 原生枚举元数据管理，支持泛型类型和索引集合。
 🎯 **类型安全枚举**: 泛型枚举描述符，将自定义元数据绑定到 Go 原生枚举
 ⚡ **快速查找**: O(1) 索引集合，基于 code 搜索
 🔄 **灵活元数据**: 支持超越字符串描述的自定义元数据类型
-🌍 **默认值处理**: 可配置的默认值，支持链式配置
-📋 **验证支持**: 内置方法检查枚举存在性和有效性
+🌍 **默认值处理**: 通过 WithDefault 把首元素固定为默认值
+📋 **存在性检查**: Get 报告某个 code 是否已注册
 
 ## 安装
 
@@ -53,24 +54,29 @@ func main() {
 		Failure Status = "failure"
 	)
 
+	// Create indexed collection without metadata
 	// 创建无元数据的索引集合
 	enums := enum.NewEnums(
 		enum.NewEnum(Unknown),
 		enum.NewEnum(Success),
 		enum.NewEnum(Failure),
-	)
+	).WithDefault()
 
+	// O(1) lookup using code
 	// O(1) 使用 code 查找
-	if res, ok := enums.Lookup(Success); ok {
-		fmt.Println(res.Code()) // 输出: success
+	if res, ok := enums.Get(Success); ok {
+		fmt.Println(res.Code()) // Output: success
 	}
 
-	// 获取时带默认值回退
-	result := enums.Get(Status("not_exists"))
-	fmt.Println(result.Code()) // 输出: unknown (默认值)
+	// GetFallbackDefault falls back to the default on a miss
+	// GetFallbackDefault 查不到时回落到默认值
+	if result, ok := enums.GetFallbackDefault(Status("not_exists")); ok {
+		fmt.Println(result.Code()) // Output: unknown (default)
+	}
 
+	// List each code
 	// 列出所有 code
-	fmt.Println(enums.List()) // 输出: [unknown success failure]
+	fmt.Println(enums.ListCodes()) // Output: [unknown success failure]
 }
 ```
 
@@ -95,23 +101,27 @@ func main() {
 		Failure Status = "failure"
 	)
 
+	// Create indexed collection with description
 	// 创建带描述的索引集合
 	enums := enum.NewEnums(
-		enum.NewEnumWithDesc(Unknown, "未知状态"),
-		enum.NewEnumWithDesc(Success, "成功状态"),
-		enum.NewEnumWithDesc(Failure, "失败状态"),
-	)
+		enum.NewEnumWithDesc(Unknown, "Unknown Status"),
+		enum.NewEnumWithDesc(Success, "Success Status"),
+		enum.NewEnumWithDesc(Failure, "Failure Status"),
+	).WithDefault()
 
+	// O(1) lookup using code
 	// O(1) 使用 code 查找
-	if res, ok := enums.Lookup(Success); ok {
-		fmt.Println(res.Code())        // 输出: success
-		fmt.Println(res.Meta().Desc()) // 输出: 成功状态
+	if res, ok := enums.Get(Success); ok {
+		fmt.Println(res.Code())        // Output: success
+		fmt.Println(res.Meta().Desc()) // Output: Success Status
 	}
 
-	// 获取时带默认值回退
-	result := enums.Get(Status("not_exists"))
-	fmt.Println(result.Code())        // 输出: unknown (默认值)
-	fmt.Println(result.Meta().Desc()) // 输出: 未知状态
+	// GetFallbackDefault falls back to the default on a miss
+	// GetFallbackDefault 查不到时回落到默认值
+	if result, ok := enums.GetFallbackDefault(Status("not_exists")); ok {
+		fmt.Println(result.Code())        // Output: unknown (default)
+		fmt.Println(result.Meta().Desc()) // Output: Unknown Status
+	}
 }
 ```
 
@@ -141,25 +151,29 @@ func main() {
 		Failure Status = "failure"
 	)
 
+	// Create indexed collection with custom metadata
 	// 创建带自定义元数据的索引集合
 	enums := enum.NewEnums(
-		enum.NewEnumWithMeta(Unknown, &MetaInfo{HTTPCode: 0, Message: "未知"}),
-		enum.NewEnumWithMeta(Success, &MetaInfo{HTTPCode: 200, Message: "成功"}),
-		enum.NewEnumWithMeta(Failure, &MetaInfo{HTTPCode: 500, Message: "错误"}),
-	)
+		enum.NewEnumWithMeta(Unknown, &MetaInfo{HTTPCode: 0, Message: "Unknown"}),
+		enum.NewEnumWithMeta(Success, &MetaInfo{HTTPCode: 200, Message: "OK"}),
+		enum.NewEnumWithMeta(Failure, &MetaInfo{HTTPCode: 500, Message: "Error"}),
+	).WithDefault()
 
+	// O(1) lookup using code
 	// O(1) 使用 code 查找
-	if res, ok := enums.Lookup(Success); ok {
-		fmt.Println(res.Code())          // 输出: success
-		fmt.Println(res.Meta().HTTPCode) // 输出: 200
-		fmt.Println(res.Meta().Message)  // 输出: 成功
+	if res, ok := enums.Get(Success); ok {
+		fmt.Println(res.Code())          // Output: success
+		fmt.Println(res.Meta().HTTPCode) // Output: 200
+		fmt.Println(res.Meta().Message)  // Output: OK
 	}
 
-	// 获取时带默认值回退
-	result := enums.Get(Status("not_exists"))
-	fmt.Println(result.Code())          // 输出: unknown (默认值)
-	fmt.Println(result.Meta().HTTPCode) // 输出: 0
-	fmt.Println(result.Meta().Message)  // 输出: 未知
+	// GetFallbackDefault falls back to the default on a miss
+	// GetFallbackDefault 查不到时回落到默认值
+	if result, ok := enums.GetFallbackDefault(Status("not_exists")); ok {
+		fmt.Println(result.Code())          // Output: unknown (default)
+		fmt.Println(result.Meta().HTTPCode) // Output: 0
+		fmt.Println(result.Meta().Message)  // Output: Unknown
+	}
 }
 ```
 
@@ -169,59 +183,47 @@ func main() {
 
 ### 枚举创建
 
-| 函数 | 描述 |
-|------|------|
-| `NewEnum(code)` | 创建无元数据的枚举 |
-| `NewEnumWithDesc(code, desc)` | 创建带字符串描述的枚举 |
+| 函数                          | 描述                         |
+| ----------------------------- | ---------------------------- |
+| `NewEnum(code)`               | 创建无元数据的枚举           |
+| `NewEnumWithDesc(code, desc)` | 创建带字符串描述的枚举       |
 | `NewEnumWithMeta(code, meta)` | 创建带自定义元数据类型的枚举 |
 
 ### 枚举方法
 
-| 方法 | 描述 |
-|------|------|
+| 方法     | 描述               |
+| -------- | ------------------ |
 | `Code()` | 获取 Go 原生枚举值 |
-| `Meta()` | 获取关联的元数据 |
+| `Meta()` | 获取关联的元数据   |
 
 ### 集合创建
 
-| 函数 | 描述 |
-|------|------|
+| 函数                  | 描述                   |
+| --------------------- | ---------------------- |
 | `NewEnums(params...)` | 从枚举实例创建索引集合 |
 
 ### 集合查找
 
-| 方法 | 描述 |
-|------|------|
-| `Lookup(code)` | 查找枚举，返回 (枚举, 是否存在) |
-| `Get(code)` | 查找枚举，未找到时返回默认值 |
-| `MustGet(code)` | 查找枚举，未找到时 panic |
+| 方法                       | 描述                                                |
+| -------------------------- | --------------------------------------------------- |
+| `Get(code)`                | 查找枚举，返回 (枚举, true) 或 (nil, false)         |
+| `GetFallbackDefault(code)` | 查找枚举或默认值，返回 (枚举, true) 或 (nil, false) |
 
 ### 集合访问器
 
-| 方法 | 描述 |
-|------|------|
-| `List()` | 按定义顺序获取枚举 code 切片 |
-| `ListValid()` | 获取排除默认值的 code（除非标记为有效） |
+| 方法                    | 描述                         |
+| ----------------------- | ---------------------------- |
+| `ListCodes()`           | 按定义顺序获取枚举 code 切片 |
+| `ListNonDefaultCodes()` | 获取排除默认值的 code        |
+| `ListEnums()`           | 按定义顺序获取 Enum 实例切片 |
+| `ListNonDefaultEnums()` | 获取排除默认值的 Enum 实例   |
 
-### 默认值管理
+### 默认值
 
-| 方法 | 描述 |
-|------|------|
-| `GetDefault()` | 获取默认枚举实例 |
-| `GetDefaultCode()` | 获取默认枚举 code 值 |
-| `SetDefault(enum)` | 设置默认枚举实例 |
-| `SetDefaultCode(code)` | 使用 code 值设置默认值 |
-| `SetDefaultValid(valid)` | 在 Valid() 中标记默认值为有效 |
-| `UnsetDefault()` | 移除默认值 |
-
-### 链式配置
-
-| 方法 | 描述 |
-|------|------|
-| `WithDefault(enum)` | 设置默认值并返回集合 |
-| `WithDefaultCode(code)` | 使用 code 设置默认值并返回集合 |
-| `WithDefaultValid(valid)` | 设置有效状态并返回集合 |
-| `WithUnsetDefault()` | 移除默认值并返回集合 |
+| 方法            | 描述                                            |
+| --------------- | ----------------------------------------------- |
+| `WithDefault()` | 把首元素固定为默认值，返回集合                  |
+| `GetDefault()`  | 获取默认枚举，返回 (枚举, true) 或 (nil, false) |
 
 <!-- TEMPLATE (ZH) BEGIN: STANDARD PROJECT FOOTER -->
 <!-- VERSION 2025-11-25 03:52:28.131064 +0000 UTC -->
